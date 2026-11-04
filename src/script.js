@@ -335,6 +335,8 @@ const I18N = {
     qualityD: "Damaged (D)",
     ligaOtherVariant: "no {wanted} price on Liga — showing {used}",
     totalShown: "Hide the total value",
+    placeholderTotal: "Placeholders",
+    placeholderTotalHint: "Total of the cards marked as placeholder (already included in the collection total)",
     totalHidden: "Show the total value",
     cardLangAria: "Card language",
     cardLangPt: "Brasil (PT)",
@@ -478,6 +480,8 @@ const I18N = {
     qualityD: "Danificada (D)",
     ligaOtherVariant: "a Liga não tem preço {wanted} — mostrando {used}",
     totalShown: "Ocultar o valor total",
+    placeholderTotal: "Placeholders",
+    placeholderTotalHint: "Soma das cartas marcadas como placeholder (já incluídas no total da coleção)",
     totalHidden: "Mostrar o valor total",
     cardLangAria: "Idioma da carta",
     cardLangPt: "Brasil (PT)",
@@ -612,6 +616,8 @@ const searchToggleBtn = document.getElementById("searchToggle");
 const sharePlanNote = document.getElementById("sharePlanNote");
 const shareHintEl = document.getElementById("shareHint");
 const collectionTotalEl = document.getElementById("collectionTotal");
+const placeholderTotalEl = document.getElementById("placeholderTotal");
+const placeholderTotalValueEl = document.getElementById("placeholderTotalValue");
 const cardLangPicker = document.getElementById("cardLangPicker");
 const backTopBtn = document.getElementById("backTopBtn");
 const resetAllBtn = document.getElementById("resetAllBtn");
@@ -1728,32 +1734,29 @@ let totalHidden = false;
 function updateCollectionTotal() {
   if (!collectionTotalEl) return;
 
-  if (totalHidden) {
-    collectionTotalEl.textContent = "••••••";
-    return;
-  }
-
   // Em Plan soma só as marcações desta sessão ainda não salvas; fora dele, a
   // coleção (rascunho e salvo coincidem — `cards` é o estado persistido).
   const counted = planMode
     ? cards.filter((card) => card.collected && !savedCollected.get(card.id))
     : cards.filter((card) => card.collected);
 
-  let sum = 0;
-  let currency = "BRL";
-  let any = false;
-  counted.forEach((card) => {
-    const price = displayPriceFor(cardAssetFile(card), card.finish, card.name, cardLangOf(card));
-    if (!price) return;
-    // Com câmbio tudo chega em BRL e soma junto; sem câmbio, moedas diferentes
-    // não se somam — a carta fica fora do total até ter uma taxa.
-    if (!any) currency = price.currency;
-    else if (price.currency !== currency) return;
-    sum += price.amount;
-    any = true;
-  });
+  const { total, placeholders } = EmeraldTotals.splitTotals(counted, (card) =>
+    displayPriceFor(cardAssetFile(card), card.finish, card.name, cardLangOf(card)));
+  const { sum, currency, any } = total;
+  paintPlaceholderTotal(placeholders);
 
-  collectionTotalEl.textContent = any ? formatMoney(sum, currency) : formatMoney(0, "BRL");
+  collectionTotalEl.textContent = totalHidden ? "••••••" : any ? formatMoney(sum, currency) : formatMoney(0, "BRL");
+}
+
+// Bloco à direita do total: soma só das cartas marcadas como placeholder
+// (subconjunto do total principal, que continua incluindo-as). Some se não há
+// nenhuma; respeita o mesmo "ocultar valor".
+function paintPlaceholderTotal(ph) {
+  if (!placeholderTotalEl) return;
+  placeholderTotalEl.hidden = ph.count === 0;
+  if (ph.count === 0) return;
+  placeholderTotalValueEl.textContent = totalHidden ? "••••" : ph.any ? formatMoney(ph.sum, ph.currency) : formatMoney(0, "BRL");
+  placeholderTotalEl.title = t("placeholderTotalHint");
 }
 
 // O próprio valor é o botão: clicar esconde; clicar de novo revela. Sem

@@ -590,7 +590,7 @@ h1 {
   }
 
   .panel-search {
-    flex: 1 1 auto;
+    flex: 1 1 0;
     min-width: 0;
   }
 
@@ -2524,5 +2524,53 @@ button.total-value[aria-pressed="true"] {
   .topbar .header-inner {
     padding-left: max(12px, env(safe-area-inset-left));
     padding-right: max(12px, env(safe-area-inset-right));
+  }
+}
+
+/* ---- Total dos placeholders (à direita do total da coleção) ---------------- */
+.panel-totals {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  min-width: 0;
+}
+
+.placeholder-total {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding-left: 14px;
+  border-left: 1px solid rgba(26, 42, 40, 0.28);
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: #1a2a28;
+}
+
+.placeholder-total[hidden] {
+  display: none;
+}
+
+.placeholder-total-label {
+  opacity: 0.65;
+  font-weight: 700;
+}
+
+@media (max-width: 760px) {
+  .panel-totals {
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .placeholder-total {
+    padding-left: 0;
+    border-left: 0;
+    font-size: 0.62rem;
+    letter-spacing: 0.06em;
   }
 }

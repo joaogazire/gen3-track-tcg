@@ -135,7 +135,10 @@
     <main class="page-shell">
       <section id="catalogo" class="collection-panel">
         <div class="panel-header">
-          <button class="section-tag total-value" id="collectionTotal" type="button" aria-pressed="false" title="Total das cartas coletadas">R$ 0,00</button>
+          <div class="panel-totals">
+            <button class="section-tag total-value" id="collectionTotal" type="button" aria-pressed="false" title="Total das cartas coletadas">R$ 0,00</button>
+            <span class="placeholder-total" id="placeholderTotal" hidden><span class="placeholder-total-label" data-i18n="placeholderTotal">Placeholders</span> <span class="placeholder-total-value" id="placeholderTotalValue">R$ 0,00</span></span>
+          </div>
           <div class="panel-search">
             <input
               id="searchInput"
@@ -313,6 +316,7 @@
     </div>
 
     <script src="vendor/lz-string.min.js"></script>
+    <script src="totals.js"></script>
     <script src="script.js"></script>
   </body>
 </html>
