@@ -223,6 +223,7 @@ const I18N = {
   en: {
     seeAll: "All",
     mega: "Mega Evolution",
+    missing: "Missing",
     special: "Special Art",
     fullart: "Full Art",
     planAria: "Plan mode",
@@ -301,7 +302,7 @@ const I18N = {
     cancel: "Cancel",
     unmark: "Unmark",
     placeholder: "Placeholder",
-    placeholderHint: "Placeholder: a stand-in until the card you really want arrives. The Hoenn Hunter extension counts it as missing.",
+    placeholderHint: "Placeholder: a stand-in until the card you really want arrives. It counts as missing (not in your progress).",
     placeholderBadge: "Placeholder",
     officialCard: "Official card",
     sharedUnreadable: "This link could not be read (older site version?) — showing your collection.",
@@ -335,6 +336,8 @@ const I18N = {
     qualityD: "Damaged (D)",
     ligaOtherVariant: "no {wanted} price on Liga — showing {used}",
     totalShown: "Hide the total value",
+    placeholderTotal: "Placeholders",
+    placeholderTotalHint: "Total of the cards marked as placeholder (already included in the collection total)",
     totalHidden: "Show the total value",
     cardLangAria: "Card language",
     cardLangPt: "Brasil (PT)",
@@ -366,6 +369,7 @@ const I18N = {
   pt: {
     seeAll: "Todas",
     mega: "Mega Evolution",
+    missing: "Faltantes",
     special: "Special Art",
     fullart: "Full Art",
     planAria: "Modo planejamento",
@@ -444,7 +448,7 @@ const I18N = {
     cancel: "Cancelar",
     unmark: "Desmarcar",
     placeholder: "Placeholder",
-    placeholderHint: "Placeholder: segura o lugar até chegar a carta que você quer de verdade. A extensão Hoenn Hunter conta como faltante.",
+    placeholderHint: "Placeholder: segura o lugar até chegar a carta que você quer de verdade. Conta como faltante (fora do progresso).",
     placeholderBadge: "Placeholder",
     officialCard: "Carta oficial",
     sharedUnreadable: "Este link não pôde ser lido (versão antiga do site?) — mostrando a sua coleção.",
@@ -478,6 +482,8 @@ const I18N = {
     qualityD: "Danificada (D)",
     ligaOtherVariant: "a Liga não tem preço {wanted} — mostrando {used}",
     totalShown: "Ocultar o valor total",
+    placeholderTotal: "Placeholders",
+    placeholderTotalHint: "Soma das cartas marcadas como placeholder (já incluídas no total da coleção)",
     totalHidden: "Mostrar o valor total",
     cardLangAria: "Idioma da carta",
     cardLangPt: "Brasil (PT)",
@@ -508,7 +514,7 @@ const I18N = {
   }
 };
 
-const FILTER_LABEL_KEYS = { all: "seeAll", mega: "mega", special: "special", fullart: "fullart" };
+const FILTER_LABEL_KEYS = { all: "seeAll", missing: "missing", mega: "mega", special: "special", fullart: "fullart" };
 let locale = "en";
 
 function t(key, params = null) {
@@ -612,6 +618,8 @@ const searchToggleBtn = document.getElementById("searchToggle");
 const sharePlanNote = document.getElementById("sharePlanNote");
 const shareHintEl = document.getElementById("shareHint");
 const collectionTotalEl = document.getElementById("collectionTotal");
+const placeholderTotalEl = document.getElementById("placeholderTotal");
+const placeholderTotalValueEl = document.getElementById("placeholderTotalValue");
 const cardLangPicker = document.getElementById("cardLangPicker");
 const backTopBtn = document.getElementById("backTopBtn");
 const resetAllBtn = document.getElementById("resetAllBtn");
@@ -644,7 +652,7 @@ let catalogReady = window.__catalogPromise || null;
 const variantsCache = new Map();
 let catalogAssetsPrepared = false;
 
-// Filtro ativo da grade ("all" | "mega" | "special" | "fullart"), controlado pelos pills do header.
+// Filtro ativo da grade ("all" | "missing" | "mega" | "special" | "fullart"), controlado pelos pills do header.
 let activeFilter = "all";
 
 // Busca por nome (input do painel): qualquer digitação já restringe a grade.
@@ -666,9 +674,15 @@ let syncReportRows = [];
 let planMode = false;
 let planSnapshot = null;         // cópia de `cards` feita ao entrar no modo
 let savedCollected = new Map();  // id -> coletada? (estado persistido)
+let savedOwned = new Set();      // ids salvos que não são placeholder
 
 function refreshSavedSnapshot() {
-  savedCollected = new Map(cards.map((card) => [card.id, card.collected]));
+  snapshotSaved(cards);
+}
+
+function snapshotSaved(list) {
+  savedCollected = new Map(list.map((card) => [card.id, card.collected]));
+  savedOwned = EmeraldTotals.ownedIds(list);
 }
 
 function setPlanMode(enabled) {
@@ -1728,32 +1742,29 @@ let totalHidden = false;
 function updateCollectionTotal() {
   if (!collectionTotalEl) return;
 
-  if (totalHidden) {
-    collectionTotalEl.textContent = "••••••";
-    return;
-  }
-
   // Em Plan soma só as marcações desta sessão ainda não salvas; fora dele, a
   // coleção (rascunho e salvo coincidem — `cards` é o estado persistido).
   const counted = planMode
     ? cards.filter((card) => card.collected && !savedCollected.get(card.id))
     : cards.filter((card) => card.collected);
 
-  let sum = 0;
-  let currency = "BRL";
-  let any = false;
-  counted.forEach((card) => {
-    const price = displayPriceFor(cardAssetFile(card), card.finish, card.name, cardLangOf(card));
-    if (!price) return;
-    // Com câmbio tudo chega em BRL e soma junto; sem câmbio, moedas diferentes
-    // não se somam — a carta fica fora do total até ter uma taxa.
-    if (!any) currency = price.currency;
-    else if (price.currency !== currency) return;
-    sum += price.amount;
-    any = true;
-  });
+  const { total, placeholders } = EmeraldTotals.splitTotals(counted, (card) =>
+    displayPriceFor(cardAssetFile(card), card.finish, card.name, cardLangOf(card)));
+  const { sum, currency, any } = total;
+  paintPlaceholderTotal(placeholders);
 
-  collectionTotalEl.textContent = any ? formatMoney(sum, currency) : formatMoney(0, "BRL");
+  collectionTotalEl.textContent = totalHidden ? "••••••" : any ? formatMoney(sum, currency) : formatMoney(0, "BRL");
+}
+
+// Bloco à direita do total: soma só das cartas marcadas como placeholder
+// (subconjunto do total principal, que continua incluindo-as). Some se não há
+// nenhuma; respeita o mesmo "ocultar valor".
+function paintPlaceholderTotal(ph) {
+  if (!placeholderTotalEl) return;
+  placeholderTotalEl.hidden = ph.count === 0;
+  if (ph.count === 0) return;
+  placeholderTotalValueEl.textContent = totalHidden ? "••••" : ph.any ? formatMoney(ph.sum, ph.currency) : formatMoney(0, "BRL");
+  placeholderTotalEl.title = t("placeholderTotalHint");
 }
 
 // O próprio valor é o botão: clicar esconde; clicar de novo revela. Sem
@@ -1820,7 +1831,7 @@ function resetAllCards() {
     // saveCards() não grava no Plan: o reset do salvo vai direto para o
     // storage, senão a tela zerava e a coleção antiga voltava ao recarregar
     persistCards(planSnapshot);
-    savedCollected = new Map(planSnapshot.map((card) => [card.id, card.collected]));
+    snapshotSaved(planSnapshot);
   } else {
     saveCards();
     refreshSavedSnapshot();
@@ -2597,6 +2608,8 @@ function getFilteredCardVariants(cardName, keepFile = "") {
 }
 
 function cardMatchesFilter(card) {
+  // "Faltantes" olha o salvo: no Plan o rascunho não tira a carta da lista.
+  if (activeFilter === "missing" && savedOwned.has(card.id)) return false;
   if (activeFilter === "mega" && !pokemonHasMegaVariant(card.name)) return false;
   if (activeFilter === "special" && !pokemonHasSpecialArtVariant(card.name)) return false;
   if (activeFilter === "fullart" && !pokemonHasFullArtVariant(card.name)) return false;
@@ -2695,9 +2708,10 @@ function persistCards(list) {
 function updateProgressBar() {
   // No modo planejamento a barra reflete o checklist SALVO (o snapshot), não o
   // rascunho da tela — a porcentagem é o "quanto eu realmente tenho".
+  // Placeholder não conta: segue como faltante.
   const collectedCountValue = planMode
-    ? cards.filter((card) => savedCollected.get(card.id)).length
-    : cards.filter((card) => card.collected).length;
+    ? savedOwned.size
+    : cards.filter(EmeraldTotals.isOwned).length;
   const percent = Math.round((collectedCountValue / TOTAL_CARDS) * 100);
   const tooltip = t("progressTooltip", { n: collectedCountValue, total: TOTAL_CARDS, missing: TOTAL_CARDS - collectedCountValue });
 
@@ -3782,6 +3796,8 @@ function markCardAsCollected(cardId, assetInfo = null) {
     : t("officialCard");
   card.artPath = assetInfo && assetInfo.file ? getAssetPath(assetInfo.file) : "";
 
+  saveCards();
+
   const cardElement = document.querySelector(`.card[data-id="${cardId}"]`);
   if (cardElement) {
     cardElement.classList.remove("uncollected");
@@ -3795,7 +3811,6 @@ function markCardAsCollected(cardId, assetInfo = null) {
     renderCards();
   }
 
-  saveCards();
   updateProgressBar();
 }
 
@@ -3812,9 +3827,8 @@ function unmarkCard(cardId) {
   card.file = "";
   card.lang = "";
   card.artPath = "";
-  renderCards();
   saveCards();
-  updateProgressBar();
+  renderCards();
 }
 
 document.addEventListener("click", (event) => {

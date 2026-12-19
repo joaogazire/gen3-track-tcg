@@ -65,6 +65,7 @@
             <button type="button" id="filterTrigger" class="pill-btn active" aria-haspopup="true" aria-expanded="false" data-i18n="seeAll">All</button>
             <div class="filter-menu-list" id="filterMenuList" role="menu">
               <button type="button" role="menuitemradio" aria-checked="true" class="filter-option selected" data-filter="all" data-i18n="seeAll">All</button>
+              <button type="button" role="menuitemradio" aria-checked="false" class="filter-option" data-filter="missing" data-i18n="missing">Missing</button>
               <button type="button" role="menuitemradio" aria-checked="false" class="filter-option" data-filter="mega" data-i18n="mega">Mega Evolution</button>
               <button type="button" role="menuitemradio" aria-checked="false" class="filter-option" data-filter="special" data-i18n="special">Special Art</button>
               <button type="button" role="menuitemradio" aria-checked="false" class="filter-option" data-filter="fullart" data-i18n="fullart">Full Art</button>
@@ -135,7 +136,10 @@
     <main class="page-shell">
       <section id="catalogo" class="collection-panel">
         <div class="panel-header">
-          <button class="section-tag total-value" id="collectionTotal" type="button" aria-pressed="false" title="Total das cartas coletadas">R$ 0,00</button>
+          <div class="panel-totals">
+            <button class="section-tag total-value" id="collectionTotal" type="button" aria-pressed="false" title="Total das cartas coletadas">R$ 0,00</button>
+            <span class="placeholder-total" id="placeholderTotal" hidden><span class="placeholder-total-label" data-i18n="placeholderTotal">Placeholders</span> <span class="placeholder-total-value" id="placeholderTotalValue">R$ 0,00</span></span>
+          </div>
           <div class="panel-search">
             <input
               id="searchInput"
@@ -200,7 +204,7 @@
         <div id="variantList" class="variant-list" data-i18n-aria="variantListAria" aria-label="Lista de cartas disponíveis"></div>
 
         <div class="modal-actions">
-          <label class="ph-switch" for="placeholderToggle" data-i18n-title="placeholderHint" title="Placeholder: segura o lugar até chegar a carta que você quer de verdade. A extensão Hoenn Hunter conta como faltante.">
+          <label class="ph-switch" for="placeholderToggle" data-i18n-title="placeholderHint" title="Placeholder: segura o lugar até chegar a carta que você quer de verdade. Conta como faltante (fora do progresso).">
             <input id="placeholderToggle" type="checkbox" role="switch" />
             <span class="ph-switch-track" aria-hidden="true">
               <span class="ph-switch-slide">
@@ -313,6 +317,7 @@
     </div>
 
     <script src="vendor/lz-string.min.js"></script>
+    <script src="totals.js"></script>
     <script src="script.js"></script>
   </body>
 </html>

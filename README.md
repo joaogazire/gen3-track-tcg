@@ -202,6 +202,7 @@ gen3-track-tcg/
 - **Barra de progresso animada** — passe o mouse ou clique na porcentagem para alternar entre
   percentual e "cartas coletadas / total"
 - **Filtro por dropdown** — "Todas" no header abre, no hover ou clique, as opções
+  Faltantes (cartas fora da coleção, incluindo as marcadas como placeholder),
   Mega Evolution, Special Art e Full Art (Ultra Rare / VMAX / VSTAR — arte
   sangrada sem moldura tradicional)
 - **Idioma PT-BR / EN-US** — bandeira no canto superior direito alterna todo o texto da
@@ -224,8 +225,8 @@ gen3-track-tcg/
   ou para outro navegador; presets e preferências não vão no link
 - **Placeholder** — interruptor no canto inferior esquerdo do modal (atalho **P**):
   a carta entra na coleção só segurando o lugar até chegar a que você quer de
-  verdade. Na grade ganha o selo de esmeralda no canto superior esquerdo; conta no
-  progresso e na soma. No `localStorage` ela vai com `collected: false` +
+  verdade. Na grade ganha o selo de esmeralda no canto superior esquerdo; conta na
+  soma, mas **não** no progresso (porcentagem e contagem). No `localStorage` ela vai com `collected: false` +
   `placeholder: true`, então a extensão Hoenn Hunter (que só conta
   `collected === true`) a trata como **faltante** e segue buscando nas lojas — sem
   mudar nada na extensão
