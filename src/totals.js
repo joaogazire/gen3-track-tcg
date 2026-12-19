@@ -1,4 +1,4 @@
-// Somas do painel (puras, sem DOM) — usadas por script.js e testadas em
+// Somas e posse das cartas (puras, sem DOM) — usadas por script.js e testadas em
 // tests/placeholder-total.test.mjs com `node --test`.
 (function (root) {
   // Soma os preços das cartas. Moedas diferentes da primeira com preço não se
@@ -34,7 +34,17 @@
     return { total, placeholders };
   }
 
-  const api = { sumPrices, splitTotals };
+  // Carta "na coleção" para progresso e filtro de faltantes: placeholder só
+  // segura o lugar, então não conta (mas continua somando no total em R$).
+  function isOwned(card) {
+    return Boolean(card.collected && !card.placeholder);
+  }
+
+  function ownedIds(cards) {
+    return new Set(cards.filter(isOwned).map((card) => card.id));
+  }
+
+  const api = { sumPrices, splitTotals, isOwned, ownedIds };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.EmeraldTotals = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
